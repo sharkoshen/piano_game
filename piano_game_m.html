@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鋼琴大調級數記憶挑戰 (手機完美優化版)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #121824;
+            margin: 0;
+            padding: 15px; /* 縮小手機邊距 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        .game-container {
+            background-color: #1e293b;
+            max-width: 600px;
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 20px; /* 調整內襯空間 */
+            text-align: center;
+        }
+        h1 {
+            color: #f8fafc;
+            font-size: 22px; /* 稍微縮小標題防止手機換行 */
+            margin: 0 0 5px 0;
+        }
+        .subtitle {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        /* 頂部調性選擇器 - 手機版優化 */
+        .selector-section {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .selector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+        .tool-btns button {
+            background-color: #334155;
+            border: none;
+            padding: 6px 12px; /* 放大手機點擊區域 */
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-left: 5px;
+            color: #e2e8f0;
+        }
+        /* 【關鍵修正】確保手機畫面上大調方格絕對不會被壓縮消失 */
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 手機版預設 3 欄，排版超整齊 */
+            gap: 8px;
+        }
+        @media (min-width: 480px) {
+            .checkbox-grid {
+                grid-template-columns: repeat(4, 1fr); /* 電腦版維持 4 欄 */
+            }
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 10px 5px; /* 增加高度更好點 */
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            justify-content: center;
+            color: #e2e8f0;
+        }
+        .checkbox-item input {
+            margin-right: 6px;
+            transform: scale(1.1); /* 稍微放大勾選框 */
+            cursor: pointer;
+        }
+        /* 計分板 */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #cbd5e1;
+            font-weight: 600;
+            margin-bottom: 5px;
+            padding: 0 5px;
+        }
+        .progress-text {
+            font-size: 12px;
+            color: #60a5fa;
+            text-align: right;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        /* 題目區塊 */
+        .question-card {
+            background-color: #1e3a8a;
+            border-left: 5px solid #3b82f6;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 19px;
+            font-weight: bold;
+            color: #eff6ff;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            min-height: 95px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .question-line {
+            width: 100%;
+            display: block;
+        }
+        .question-line strong {
+            color: #facc15;
+        }
+        /* 選項按鈕 - 適合手指點擊的高度 */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .option-btn {
+            background-color: #1e293b;
+            border: 2px solid #475569;
+            color: #f8fafc;
+            padding: 16px 10px; /* 增高讓手機更好按 */
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent; /* 移除手機點擊藍色高亮 */
+        }
+        /* 反饋與下一題 */
+        .feedback-area {
+            margin-top: 12px;
+            font-size: 17px;
+            font-weight: bold;
+            min-height: 28px;
+        }
+        .text-success { color: #4ade80; }
+        .text-danger { color: #f87171; }
+        
+        .action-btn {
+            margin-top: 12px;
+            background-color: #22c55e;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+            width: 100%; /* 下一題按鈕在手機上改為滿版，超好按 */
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🎹 鋼琴大調級數記憶挑戰</h1>
+    <div class="subtitle">專為移調與順階和弦基本功設計（手機優化版）</div>
+    
+    <div class="selector-section">
+        <div class="selector-header">
+            <span>🎯 選擇你要練習的大調：</span>
+            <div class="tool-btns">
+                <button onclick="changeAllSelection(true)">全選</button>
+                <button onclick="changeAllSelection(false)">全清</button>
+            </div>
+        </div>
+        <div class="checkbox-grid" id="checkbox-grid">
+            </div>
+    </div>
+
+    <div class="scoreboard">
+        <span id="txt-score">得分: 0</span>
+        <span id="txt-total">總題數: 0</span>
+    </div>
+    <div class="progress-text" id="txt-round-progress">本輪級數消去進度: 0 / 7</div>
+    
+    <div class="question-card" id="question-text">
+        <span class="question-line">請在上方勾選想練習的大調。</span>
+    </div>
+
+    <div class="options-grid" id="options-box"></div>
+
+    <div class="feedback-area" id="feedback-text"></div>
+    <button class="action-btn" id="btn-next" onclick="generateQuestion()">下一題 ➔</button>
+</div>
+
+<script>
+    const keysDatabase = [
+        { key: 'C', notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'] },
+        { key: 'G', notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'] },
+        { key: 'D', notes: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#'] },
+        { key: 'A', notes: ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#'] },
+        { key: 'E', notes: ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#'] },
+        { key: 'B', notes: ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#'] },
+        { key: 'F# / Gb', notes: ['F#', 'G#', 'A#', 'B', 'C#', 'D#', 'E#'] },
+        { key: 'F', notes: ['F', 'G', 'A', 'Bb', 'C', 'D', 'E'] },
+        { key: 'Bb', notes: ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A'] },
+        { key: 'Eb', notes: ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D'] },
+        { key: 'Ab', notes: ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G'] },
+        { key: 'Db', notes: ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C'] }
+    ];
+
+    const poolOfNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'E#', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb'];
+
+    let userScore = 0;
+    let totalAnswered = 0;
+    let rightAnswer = '';
+    let lockAnswer = false;
+    let previousKey = '';
+    let degreePool = [];
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function resetDegreePool() {
+        degreePool = [0, 1, 2, 3, 4, 5, 6];
+        shuffleArray(degreePool);
+    }
+
+    function buildSelector() {
+        const grid = document.getElementById('checkbox-grid');
+        keysDatabase.forEach((item, index) => {
+            const label = document.createElement('label');
+            label.className = 'checkbox-item';
+            // 預設打勾 C 和 G 大調
+            const isChecked = (item.key === 'C' || item.key === 'G') ? 'checked' : '';
+            label.innerHTML = `<input type="checkbox" value="${index}" ${isChecked} onchange="onCheckboxUpdate()"> ${item.key}`;
+            grid.appendChild(label);
+        });
+    }
+
+    function changeAllSelection(status) {
+        const boxes = document.querySelectorAll('#checkbox-grid input');
+        boxes.forEach(b => b.checked = status);
+        resetDegreePool();
+        generateQuestion();
+    }
+
+    function onCheckboxUpdate() {
+        if (lockAnswer === false && document.getElementById('btn-next').style.display !== 'inline-block') {
+            resetDegreePool();
+            generateQuestion();
+        }
+    }
+
+    function getSelectedIndices() {
+        const boxes = document.querySelectorAll('#checkbox-grid input:checked');
+        return Array.from(boxes).map(b => parseInt(b.value));
+    }
+
+    function generateQuestion() {
+        const selected = getSelectedIndices();
+        
+        if (selected.length === 0) {
+            document.getElementById('question-text').innerHTML = "<span class='question-line' style='color:#f87171;'>⚠️ 請至少勾選一個大調才能開始出題！</span>";
+            document.getElementById('options-box').innerHTML = '';
+            document.getElementById('feedback-text').innerText = '';
+            document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('txt-round-progress').innerText = "本輪級數消去進度: 0 / 7";
+            return;
+        }
+
+        lockAnswer = false;
+        document.getElementById('feedback-text').innerText = '';
+        document.getElementById('btn-next').style.display = 'none';
+
+        if (degreePool.length === 0) {
+            resetDegreePool();
+        }
+
+        let pickedDegreeIdx = degreePool.pop();
+        document.getElementById('txt-round-progress').innerText = `本輪級數消去進度: ${7 - degreePool.length} / 7`;
+
+        let pickedKeyObj;
+        let attempts = 0;
+        do {
+            const randomKeyIdx = selected[Math.floor(Math.random() * selected.length)];
+            pickedKeyObj = keysDatabase[randomKeyIdx];
+            attempts++;
+        } while (pickedKeyObj.key === previousKey && selected.length > 1 && attempts < 10);
+
+        previousKey = pickedKeyObj.key;
+
+        document.getElementById('question-text').innerHTML = `
+            <span class="question-line">在 <strong>${pickedKeyObj.key} 大調</strong> 中，</span>
+            <span class="question-line">第 ${pickedDegreeIdx + 1} 級（${pickedDegreeIdx + 1}）是什麼音？</span>
+        `;
+        rightAnswer = pickedKeyObj.notes[pickedDegreeIdx];
+
+        let options = [rightAnswer];
+        while (options.length < 4) {
+            let randNote = poolOfNotes[Math.floor(Math.random() * poolOfNotes.length)];
+            if (!options.includes(randNote)) {
+                options.push(randNote);
+            }
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => verifyAnswer(opt, btn);
+            optionsBox.appendChild(btn);
+        });
+    }
+
+    function verifyAnswer(selectedOpt, clickedBtn) {
+        if (lockAnswer) return;
+        lockAnswer = true;
+        
+        totalAnswered++;
+        document.getElementById('txt-total').innerText = `總題數: ${totalAnswered}`;
+        const feedback = document.getElementById('feedback-text');
+
+        if (selectedOpt === rightAnswer) {
+            userScore++;
+            document.getElementById('txt-score').innerText = `得分: ${userScore}`;
+            feedback.innerText = '🎉 答對了！實力堅強！';
+            feedback.className = 'feedback-area text-success';
+            clickedBtn.style.backgroundColor = '#16a34a';
+            clickedBtn.style.borderColor = '#22c55e';
+        } else {
+            let errorText = `❌ 答錯囉！正確答案是: ${rightAnswer}`;
+            if (rightAnswer === 'E#') errorText += ' (即 F 音)';
+            if (rightAnswer === 'Cb') errorText += ' (即 B 音)';
+            feedback.innerText = errorText;
+            
+            feedback.className = 'feedback-area text-danger';
+            clickedBtn.style.backgroundColor = '#dc2626';
+            clickedBtn.style.borderColor = '#f87171';
+            
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                if(b.innerText === rightAnswer) {
+                    b.style.borderColor = '#22c55e';
+                    b.style.color = '#4ade80';
+                }
+            });
+        }
+
+        document.getElementById('btn-next').style.display = 'inline-block';
+    }
+
+    window.onload = function() {
+        buildSelector();
+        resetDegreePool();
+        generateQuestion();
+    };
+</script>
+
+</body>
+</html>
